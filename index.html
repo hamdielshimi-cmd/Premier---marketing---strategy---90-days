@@ -1,0 +1,642 @@
+<!-- Chosen Palette: Elegant Authority (Warm Neutral Light) -->
+<!-- Application Structure Plan: A tabbed, dashboard-style SPA. The user's original "slide" content is linear and hard to cross-reference. This new structure logically separates the plan into three views: 1) A 'Dashboard' of the 7 core tasks (as interactive cards that open modals with the "slide" content), 2) A 'Timeline' view with an interactive Chart.js Gantt chart to visualize the M1/M2/M3 flow, and 3) An 'Asset Repository' that makes the AI prompts from the separate .md file searchable and usable. This tabbed, non-linear structure is far more user-friendly for exploring and *using* the campaign plan. -->
+<!-- Visualization & Content Choices: [Pillar 1-7 Content (Slides 1-10) -> Goal: Inform/Organize -> Viz: HTML/Tailwind Card Grid + JS Modal -> Interaction: onClick on card opens modal with detailed "slide" content. Justification: De-clutters the main view while keeping details accessible.] | [Roadmap (Slide 2) -> Goal: Show Change/Timeline -> Viz: Chart.js Horizontal Bar (Gantt) Chart -> Interaction: Hover tooltips. Justification: A dynamic, clear visualization of the M1/M2/M3 timeline is superior to a static graphic.] | [AI Prompts (ai_prompt_repository.md) -> Goal: Organize/Enable -> Viz: HTML/Tailwind Card List + JS Search Bar -> Interaction: `onkeyup` search filters the prompt list. Justification: Turns a static .md file into a functional tool.] -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premier Ballet Academy: Campaign Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-gold: #C89B37;
+            --color-gold-dark: #a17c2a;
+            --color-text: #2d3748;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfcf9;
+            color: var(--color-text);
+        }
+        h1, h2, h3, h4, h5, h6, .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+        .text-gold {
+            color: var(--color-gold);
+        }
+        .bg-gold {
+            background-color: var(--color-gold);
+        }
+        .border-gold {
+            border-color: var(--color-gold);
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+            border-bottom: 4px solid transparent;
+        }
+        .tab-button.active {
+            border-color: var(--color-gold);
+            color: var(--color-text);
+            font-weight: 600;
+        }
+        .tab-button:hover {
+            border-color: var(--color-gold-dark);
+            color: #000;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 450px;
+            max-height: 60vh;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="text-center p-6 sm:p-10 bg-white border-b border-gray-200">
+        <h1 class="text-4xl md:text-5xl font-bold text-gold">Premier Ballet Academy</h1>
+        <p class="text-xl md:text-2xl font-serif text-gray-600 mt-2">"Beyond a Hobby: Serious Ballet Training from Cairo's Masters"</p>
+        <p class="text-lg text-gray-500 mt-4">90-Day Campaign Dashboard</p>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="sticky top-0 bg-white z-40 shadow-md">
+        <div class="container mx-auto flex justify-center items-center space-x-4 sm:space-x-8 lg:space-x-12 px-4">
+            <button class="tab-button active text-sm sm:text-base py-4 px-2 sm:px-4" data-tab="dashboard">
+                Campaign Dashboard
+            </button>
+            <button class="tab-button text-sm sm:text-base py-4 px-2 sm:px-4" data-tab="timeline">
+                Interactive Timeline
+            </button>
+            <button class="tab-button text-sm sm:text-base py-4 px-2 sm:px-4" data-tab="repository">
+                Asset Repository
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 sm:p-8">
+
+        <!-- Tab 1: Campaign Dashboard -->
+        <section id="dashboard-content" class="tab-content">
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">Campaign Dashboard</h2>
+                <p class="text-lg text-gray-600">
+                    Welcome to the 90-day campaign blueprint. This dashboard provides an overview of the 7 key pillars. Click on any pillar to see the detailed creative, strategy, and mockups for that task.
+                </p>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                <div class="bg-white p-5 rounded-lg shadow border-l-4 border-gold">
+                    <h4 class="text-gray-500 uppercase text-sm">Duration</h4>
+                    <p class="text-3xl font-bold">90 Days</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow border-l-4 border-gold">
+                    <h4 class="text-gray-500 uppercase text-sm">Core Pillars</h4>
+                    <p class="text-3xl font-bold">7 Tasks</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow border-l-4 border-gold">
+                    <h4 class="text-gray-500 uppercase text-sm">Theme</h4>
+                    <p class="text-3xl font-bold">Authority</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow border-l-4 border-gold">
+                    <h4 class="text-gray-500 uppercase text-sm">Capstone</h4>
+                    <p class="text-3xl font-bold">1 Event</p>
+                </div>
+            </div>
+
+            <!-- Pillars Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Card for Task 1 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task1">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M1</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 1: "Meet the Masters"</h3>
+                    <p class="text-gray-600 mt-2">The primary authority asset. A video series detailing the founders' history, philosophy, and international pedigree.</p>
+                </div>
+                
+                <!-- Card for Task 2 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task2">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M1</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 2: Codify the Legacy</h3>
+                    <p class="text-gray-600 mt-2">A foundational authority website presenting the masters' credentials clearly and professionally.</p>
+                </div>
+
+                <!-- Card for Task 3 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task3">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M1/M2</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 3: Inspire the Future</h3>
+                    <p class="text-gray-600 mt-2">"Life of a Premier Dancer" Reels stream, highlighting the rigor, dedication, and artistry of the training.</p>
+                </div>
+
+                <!-- Card for Task 4 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task4">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M1 - M3</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 4: Earn Parental Trust</h3>
+                    <p class="text-gray-600 mt-2">Ongoing parent testimonial campaigns featuring powerful quotes and high-quality visuals.</p>
+                </div>
+
+                <!-- Card for Task 5 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task5">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M2</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 5: Conversion Engine</h3>
+                    <p class="text-gray-600 mt-2">Launch the "Premier First Step" trial offer with a high-contrast, optimized ad campaign and refund guarantee.</p>
+                </div>
+
+                <!-- Card for Task 6 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task6">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M2/M3</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 6: Reinforce Expertise</h3>
+                    <p class="text-gray-600 mt-2">"Behind the Pointe Shoe" workshops. High-value, paid courses to confirm leadership in advanced training.</p>
+                </div>
+                
+                <!-- Card for Task 7 -->
+                <div class="task-card bg-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="task7">
+                    <span class="inline-block bg-gold text-white text-xs font-bold px-3 py-1 rounded-full mb-2">M3</span>
+                    <h3 class="text-2xl font-serif text-gold">Pillar 7: Cornerstone Event</h3>
+                    <p class="text-gray-600 mt-2">The 10-Year Anniversary Featurette Premiere. A high-profile capstone event at the Cairo Opera House.</p>
+                </div>
+                
+                <!-- Card for Slide 1 -->
+                <div class="task-card bg-gray-800 text-white p-6 rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow duration-300" data-task="slide1">
+                    <h3 class="text-2xl font-serif text-gold">Title & Theme</h3>
+                    <p class="text-gray-300 mt-2">Review the campaign's core message, visual theme, and overarching goal.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Tab 2: Interactive Timeline -->
+        <section id="timeline-content" class="tab-content hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">Interactive 90-Day Timeline</h2>
+                <p class="text-lg text-gray-600">
+                    This chart visualizes the 90-day campaign, showing the duration and overlap of each of the 7 core pillars. M1 (Month 1) covers days 1-30, M2 (Month 2) covers days 31-60, and M3 (Month 3) covers days 61-90.
+                </p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <div class="chart-container">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: Asset Repository -->
+        <section id="repository-content" class="tab-content hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">AI Asset & Prompt Repository</h2>
+                <p class="text-lg text-gray-600">
+                    Use this library to find and copy the exact AI prompts needed to generate the creative assets for this campaign. Use the search bar to filter by task, subject, or type (e.g., "Task 1", "Ahmed", "Video").
+                </p>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="mb-6">
+                <input type="text" id="assetSearch" class="w-full p-4 border border-gray-300 rounded-lg text-lg" placeholder="Search prompts (e.g., 'Task 4', 'Video', 'Ahmed')...">
+            </div>
+
+            <!-- Asset List -->
+            <div id="asset-list" class="space-y-4">
+                <!-- Assets will be dynamically injected here by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content bg-white rounded-lg shadow-2xl overflow-hidden">
+            <div class="flex justify-between items-center p-5 border-b border-gray-200">
+                <h3 id="modal-title" class="text-3xl font-serif text-gold">Task Details</h3>
+                <button id="modal-close-btn" class="text-gray-400 hover:text-gray-800 text-4xl font-bold">&times;</button>
+            </div>
+            <div id="modal-body" class="p-8 overflow-y-auto max-h-[75vh]">
+                <!-- Modal content injected by JS -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DATA STORE ---
+        
+        // Data for Modals, sourced from the 10 "slides"
+        const taskModalData = {
+            slide1: {
+                title: "Campaign Title & Theme",
+                content: `
+                    <div class="text-center p-8 bg-gray-800 text-white rounded-lg">
+                        <div class="h-64 bg-gray-700 rounded-lg mb-8 flex items-center justify-center border border-gold"
+                             style="background-image: url('https://placehold.co/1200x400/171717/C89B37?text=Authority+Portrait+of+Ahmed+%26+Anja'); background-size: cover; background-position: center;">
+                        </div>
+                        <h1 class="text-5xl font-serif font-bold mb-4 text-gold tracking-wider">BEYOND A HOBBY</h1>
+                        <h2 class="text-2xl font-light text-gray-300 mb-6">Serious Ballet Training from Cairo's Masters.</h2>
+                        <p class="text-lg font-medium text-gold">90-Day Integrated Marketing Communications Plan</p>
+                        <p class="text-sm mt-4 text-gray-400">Theme: Authority & Elegance (Cinematic Style)</p>
+                    </div>
+                `
+            },
+            task1: {
+                title: 'Pillar 1: "Meet the Masters"',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 1: Establish Authority (M1)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 1: "Meet the Masters" Video Series. A high-production short series detailing the founders' history, philosophy, and international pedigree. This is the primary authority asset.</p>
+                    <div class="relative mx-auto max-w-2xl bg-black rounded-xl overflow-hidden shadow-2xl border-4 border-gold p-2">
+                        <div class="relative w-full aspect-video flex items-center justify-center bg-gray-800"
+                             style="background-image: url('https://placehold.co/1600x900/4D4D5C/FFFFFF?text=Archival+Performance+Photo'); background-size: cover; background-position: center;">
+                            <div class="w-24 h-24 cursor-pointer flex items-center justify-center">
+                                <div class="w-20 h-20 rounded-full bg-black/60 border-2 border-gold flex items-center justify-center">
+                                    <span class="text-gold text-5xl">&#9658;</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 text-left bg-black">
+                            <h4 class="text-xl font-semibold text-gold">Mockup: "Meet the Masters" Video Thumbnail</h4>
+                            <p class="text-gray-300 mt-1">Archival photo (e.g., Romeo & Juliet) used to show legacy.</p>
+                        </div>
+                    </div>
+                `
+            },
+            task2: {
+                title: 'Pillar 2: Codify the Legacy',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 2: Codify the Legacy (M1)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 2: Foundational Authority Website. A sleek, premium website mock-up clearly presenting the masters' unmatched credentials.</p>
+                    <div class="grid md:grid-cols-2 gap-8 bg-gray-50 rounded-xl p-8 shadow-inner border border-gray-200">
+                        <div class="text-left p-4 border-l-4 border-gold">
+                            <div class="w-24 h-24 bg-gray-300 rounded-full mb-4" style="background-image: url('https://placehold.co/100x100/373737/C89B37?text=Ahmed'); background-size: cover;"></div>
+                            <h4 class="text-2xl font-serif font-semibold text-gray-800 mb-3">Ahmed (Master Instructor)</h4>
+                            <ul class="list-disc list-inside space-y-2 text-md text-gray-600 ml-4">
+                                <li><strong>Cairo Opera Deputy Manager</strong> (Retired)</li>
+                                <li>30+ Years of Professional Coaching</li>
+                                <li>Curriculum Developer, National Youth Ballet</li>
+                            </ul>
+                        </div>
+                        <div class="text-left p-4 border-l-4 border-gold">
+                            <div class="w-24 h-24 bg-gray-300 rounded-full mb-4" style="background-image: url('https://placehold.co/100x100/373737/C89B37?text=Anja'); background-size: cover;"></div>
+                            <h4 class="text-2xl font-serif font-semibold text-gray-800 mb-3">Anja (Artistic Director)</h4>
+                            <ul class="list-disc list-inside space-y-2 text-md text-gray-600 ml-4">
+                                <li><strong>Premio Roma Pedigree</strong> & European Principal</li>
+                                <li>Trained under Vaganova Method specialists</li>
+                                <li>International Judge, Ballet Competitions</li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            },
+            task3: {
+                title: 'Pillar 3: Inspire the Future',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 3: Inspire the Future (M1/M2)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 3: "Life of a Premier Dancer" Reels Stream. A vertical phone screen template showing a 3-panel split of rigorous training shots to highlight dedication.</p>
+                    <div class="relative mx-auto w-full max-w-xs h-[60vh] bg-gray-900 rounded-[3rem] p-3 shadow-2xl border-4 border-gray-700">
+                        <div class="w-full h-full rounded-[2.5rem] bg-gray-800 overflow-hidden flex flex-col justify-between">
+                            <div class="h-1/3 bg-gray-700 border-b border-gray-600 flex items-center justify-center text-sm text-white" style="background-image: url('https://placehold.co/400x400/222222/C89B37?text=Shot+1'); background-size: cover;">
+                                <span class="p-2 bg-black/50 rounded-md">Precision & Discipline</span>
+                            </div>
+                            <div class="h-1/3 bg-gray-700 border-b border-gray-600 flex items-center justify-center text-sm text-white" style="background-image: url('https://placehold.co/400x400/292929/C89B37?text=Shot+2'); background-size: cover;">
+                                <span class="p-2 bg-black/50 rounded-md">Artistry & Grace</span>
+                            </div>
+                            <div class="h-1/3 bg-gray-700 flex items-center justify-center text-sm text-white" style="background-image: url('https://placehold.co/400x400/333333/C89B37?text=Shot+3'); background-size: cover;">
+                                <span class="p-2 bg-black/50 rounded-md">Preparation for Stage</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            task4: {
+                title: 'Pillar 4: Earn Parental Trust',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 4: Earn Parental Trust (M1 - Ongoing)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 4: Parent Testimonial Campaigns. Layout of three high-quality photos, each with a brief, powerful quote in a Gold text box.</p>
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="p-6 bg-gray-50 rounded-xl shadow-lg border border-gold">
+                            <div class="w-16 h-16 bg-gray-300 rounded-full mx-auto mb-4" style="background-image: url('https://placehold.co/64x64/292929/C89B37?text=Parent+A'); background-size: cover;"></div>
+                            <p class="italic text-lg text-gold mb-3 leading-relaxed">"The focus on technique here is unmatched. My child's progress is remarkable."</p>
+                            <p class="font-medium text-gray-600 text-right">— Dr. Huda, Parent of Lily</p>
+                        </div>
+                        <div class="p-6 bg-gray-50 rounded-xl shadow-lg border border-gold">
+                            <div class="w-16 h-16 bg-gray-300 rounded-full mx-auto mb-4" style="background-image: url('https://placehold.co/64x64/292929/C89B37?text=Parent+B'); background-size: cover;"></div>
+                            <p class="italic text-lg text-gold mb-3 leading-relaxed">"This is a serious, nurturing environment. The masters treat this as a true profession."</p>
+                            <p class="font-medium text-gray-600 text-right">— Mr. Omar, Parent of Karim</p>
+                        </div>
+                        <div class="p-6 bg-gray-50 rounded-xl shadow-lg border border-gold">
+                            <div class="w-16 h-16 bg-gray-300 rounded-full mx-auto mb-4" style="background-image: url('https://placehold.co/64x64/292929/C89B37?text=Parent+C'); background-size: cover;"></div>
+                            <p class="italic text-lg text-gold mb-3 leading-relaxed">"The connection to the Cairo Opera House gives the academy immense credibility."</p>
+                            <p class="font-medium text-gray-600 text-right">— Mrs. Zaynab, Parent of Sara</p>
+                        </div>
+                    </div>
+                `
+            },
+            task5: {
+                title: 'Pillar 5: Conversion Engine',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 5: Conversion Engine (M2 Launch)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 5: Premier First Step Trial Offer. A highly-optimized, high-contrast Facebook/Instagram Ad Mockup.</p>
+                    <div class="mx-auto max-w-md p-8 bg-gray-800 text-white rounded-2xl shadow-2xl border-4 border-gold">
+                        <p class="text-2xl font-semibold mb-4 text-gray-300">Premier First Step Trial Offer</p>
+                        <div class="my-6 text-center">
+                            <p class="text-7xl font-serif font-extrabold text-gold leading-none">3 Trial Classes</p>
+                            <p class="text-5xl font-bold text-white mt-2">for <span class="text-red-400 line-through">EGP 1000</span> <span class="text-green-400">EGP 300</span></p>
+                        </div>
+                        <p class="text-xl font-medium text-center text-gray-100 mb-6 border-y py-4 border-gold/50">
+                            <strong>FULL REFUND GUARANTEE</strong><br>if not satisfied with the quality.
+                        </p>
+                        <button class="w-full py-4 text-2xl font-bold bg-gold text-black rounded-lg hover:bg-yellow-600 transition duration-300 shadow-xl">
+                            CLAIM YOUR TRIAL SPOT NOW
+                        </button>
+                    </div>
+                `
+            },
+            task6: {
+                title: 'Pillar 6: Reinforce Expertise',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 6: Reinforce Expertise (M2/M3)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 6: "Behind the Pointe Shoe" Workshops. A graphic representing a Masterclass invitation to confirm leadership in high-level training.</p>
+                    <div class="mx-auto max-w-xl p-8 bg-gray-800 text-white rounded-2xl shadow-2xl border-2 border-gray-600">
+                        <h4 class="text-3xl font-serif font-semibold text-gold mb-4 text-center">"Behind the Pointe Shoe"</h4>
+                        <div class="h-64 bg-gray-700 flex items-center justify-center rounded-lg my-6 border border-gold"
+                             style="background-image: url('https://placehold.co/800x400/111111/C89B37?text=Ahmed+%26+Anja+in+a+Teaching+Posture'); background-size: cover; background-position: center;">
+                        </div>
+                        <div class="flex justify-between items-center text-xl mt-4 border-t border-gold/30 pt-4">
+                            <div class="text-left">
+                                <p class="font-medium text-gray-300">Topic: Vaganova Technique Mastery</p>
+                                <p class="font-medium text-gray-300">Target: Intermediate & Advanced</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-gold">Fee Range:</p>
+                                <p class="text-2xl text-gold">EGP 500 – 750</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            task7: {
+                title: 'Pillar 7: Cornerstone Event',
+                content: `
+                    <h3 class="text-3xl font-serif text-gold mb-4">Pillar 7: Cornerstone Event (M3 Capstone)</h3>
+                    <p class="text-lg text-gray-600 mb-6">Focus Task 7: 10-Year Anniversary Featurette. A stunning, dominant visual of the Cairo Opera House Main Hall Stage, the venue for the capstone event.</p>
+                    <div class="relative w-full h-[50vh] bg-black rounded-xl overflow-hidden shadow-2xl border-4 border-gold"
+                         style="background-image: url('https://placehold.co/1200x600/171717/C89B37?text=Stunning+Image+of+Cairo+Opera+House+Main+Hall+Stage'); background-size: cover; background-position: center;">
+                        <div class="absolute inset-0 bg-black/60 flex items-center justify-center">
+                            <p class="text-5xl font-serif text-gold border-4 border-gold p-4 bg-black/50">
+                                The Legacy Continues.
+                            </p>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        // Data for Asset Repository, from ai_prompt_repository.md
+        const assetData = [
+            { task: "Task 2", subject: "Ahmed Yehya", type: "Image", prompt: "Professional portrait, mid-40s, sharp suit, confident gaze, dark opera house lobby background, accented with gold light, high-contrast, professional, detailed focus, shot on a prime lens, ultra-HD quality. (Reference: [Insert Reference Image of Ahmed])" },
+            { task: "Task 2", subject: "Anja Ahcin", type: "Image", prompt: "Elegant professional portrait, mid-40s, deep blue elegant dress, poised and focused, dark dance studio background, accented with gold light, high-contrast, professional, detailed focus, shot on a prime lens, ultra-HD quality. (Reference: [Insert Reference Image of Anja])" },
+            { task: "Task 4", subject: "Parent & Child", type: "Image", prompt: "Affluent Egyptian mother and 8-year-old daughter, both with warm smiles, hugging tenderly, in a softly lit, modern living room; ballet bag discretely in the background, professional photography style, focus on connection and trust, ultra-HD." },
+            { task: "Task 7", subject: "Opera Stage", type: "Image", prompt: "Cairo Opera House Main Hall Stage from the mid-auditorium perspective, deep red velvet seats, large crimson and gold curtains framing the empty stage, dramatic single spotlight on the polished wooden floor, cinematic, detailed architecture, gold accents, ultra-HD. (No figures on stage, emphasizing the grandeur of the venue itself.)" },
+            { task: "Task 1", subject: "Historical Pas de Deux", type: "Video", prompt: "Archival footage simulation: a male and female principal dancer (resembling Ahmed and Anja from historical performance photos), performing a dramatic, high-energy classical ballet pas de deux lift on a grand stage, black and white or sepia filter, visible film grain, slow-motion, dynamic camera angle, high emotion. (Start from a visual similar to [Provided Historical Performance Reference Image])" },
+            { task: "Task 1", subject: "Observation", type: "Video", prompt: "Ahmed Yehya and Anja Ahcin, side-by-side, observing a ballet class with intense, focused expressions. Anja might gently correct a student's arm while Ahmed watches, the background is a sunlit, elegant ballet studio, subtle camera pan across them, deep contrast color grading, professional. (Start from a visual similar to [Provided Reference Image of Ahmed and Anja together])" },
+            { task: "Task 3", subject: "Training Montage", type: "Video", prompt: "A dynamic, rapid-cut montage of a talented teenage ballet student (age 15-17, diverse background) performing advanced barre work, then a series of precise pirouettes in the center, concluding with a powerful jump, shot in an elegant studio with dramatic side lighting, emphasizes precision, strength, and artistry, gold highlights catch the movement." },
+            { task: "Task 5", subject: "Trial Class Joy", type: "Video", prompt: "A diverse group of joyful young children (ages 4-7) in pastel ballet attire, giggling as they attempt their first graceful port de bras in a bright, inviting ballet studio. A warm, encouraging teacher (resembling Anja, but less formal) helps them. Emphasize innocence, joy, and the welcoming environment." }
+        ];
+
+        
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- TAB NAVIGATION ---
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabName = button.getAttribute('data-tab');
+
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    tabContents.forEach(content => {
+                        if (content.id === `${tabName}-content`) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                    
+                    if (tabName === 'timeline') {
+                        renderTimelineChart();
+                    }
+                });
+            });
+
+            // --- MODAL LOGIC ---
+            const modal = document.getElementById('task-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            const closeModalBtn = document.getElementById('modal-close-btn');
+            const taskCards = document.querySelectorAll('.task-card');
+
+            taskCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const taskKey = card.getAttribute('data-task');
+                    const data = taskModalData[taskKey];
+                    
+                    if (data) {
+                        modalTitle.textContent = data.title;
+                        modalBody.innerHTML = data.content;
+                        modal.style.display = 'flex';
+                    }
+                });
+            });
+
+            const closeModal = () => {
+                modal.style.display = 'none';
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // --- ASSET REPOSITORY LOGIC ---
+            const assetSearch = document.getElementById('assetSearch');
+            const assetList = document.getElementById('asset-list');
+            
+            const copyToClipboard = (text) => {
+                const el = document.createElement('textarea');
+                el.value = text;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+            };
+
+            const renderAssets = (filter = '') => {
+                assetList.innerHTML = '';
+                const filterLower = filter.toLowerCase();
+                
+                const filteredAssets = assetData.filter(asset => {
+                    const searchString = `${asset.task} ${asset.subject} ${asset.type} ${asset.prompt}`.toLowerCase();
+                    return searchString.includes(filterLower);
+                });
+
+                if (filteredAssets.length === 0) {
+                    assetList.innerHTML = `<p class="text-gray-500 text-center">No prompts found for "${filter}".</p>`;
+                    return;
+                }
+
+                filteredAssets.forEach((asset, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'asset-card bg-white p-5 rounded-lg shadow border-l-4 border-gold';
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-xl font-serif text-gold">${asset.subject}</h4>
+                                <span class="inline-block bg-gray-200 text-gray-700 text-xs font-bold px-3 py-1 rounded-full mr-2">${asset.task}</span>
+                                <span class="inline-block bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">${asset.type}</span>
+                            </div>
+                            <button class="copy-btn text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-3 rounded-lg" data-index="${index}">
+                                Copy Prompt
+                            </button>
+                        </div>
+                        <p class="text-gray-600 mt-4">${asset.prompt.replace(/(\(Reference: \[.*?\]\))/g, '<span class="text-sm text-gray-500 italic">$1</span>')}</p>
+                    `;
+                    assetList.appendChild(card);
+                });
+                
+                document.querySelectorAll('.copy-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const index = e.target.getAttribute('data-index');
+                        copyToClipboard(filteredAssets[index].prompt);
+                        e.target.textContent = 'Copied!';
+                        setTimeout(() => { e.target.textContent = 'Copy Prompt'; }, 2000);
+                    });
+                });
+            };
+
+            assetSearch.addEventListener('keyup', (e) => renderAssets(e.target.value));
+            renderAssets(); // Initial render
+
+            // --- TIMELINE CHART LOGIC ---
+            let timelineChartInstance = null;
+            const renderTimelineChart = () => {
+                if (timelineChartInstance) {
+                    return; 
+                }
+                const ctx = document.getElementById('timelineChart').getContext('2d');
+                timelineChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [
+                            'Task 7: Cornerstone Event',
+                            'Task 6: "Pointe Shoe" Workshops',
+                            'Task 5: Conversion Engine',
+                            'Task 4: Parent Testimonials',
+                            'Task 3: "Premier Dancer" Reels',
+                            'Task 2: Foundational Website',
+                            'Task 1: "Meet the Masters" Video'
+                        ],
+                        datasets: [{
+                            label: 'Task Duration (Days)',
+                            data: [
+                                [60, 90], // Task 7 (M3)
+                                [45, 90], // Task 6 (M2/M3)
+                                [30, 60], // Task 5 (M2)
+                                [0, 90],  // Task 4 (M1-M3)
+                                [15, 60], // Task 3 (M1/M2)
+                                [0, 30],  // Task 2 (M1)
+                                [0, 30]   // Task 1 (M1)
+                            ],
+                            backgroundColor: 'rgba(200, 155, 55, 0.7)',
+                            borderColor: 'rgba(200, 155, 55, 1)',
+                            borderWidth: 1,
+                            barPercentage: 0.6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                min: 0,
+                                max: 90,
+                                title: {
+                                    display: true,
+                                    text: 'Campaign Day (90 Day Timeline)'
+                                },
+                                grid: {
+                                    display: true
+                                },
+                                ticks: {
+                                    callback: function(value, index, values) {
+                                        if (value === 0) return 'Day 1 (Start M1)';
+                                        if (value === 30) return 'Day 30 (Start M2)';
+                                        if (value === 60) return 'Day 60 (Start M3)';
+                                        if (value === 90) return 'Day 90 (End)';
+                                        return null;
+                                    },
+                                    font: {
+                                        size: 10
+                                    }
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const val = context.raw;
+                                        return `Duration: Day ${val[0] + 1} to Day ${val[1]}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+        });
+    </script>
+</body>
+</html>
